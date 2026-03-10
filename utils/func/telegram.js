@@ -12,5 +12,4 @@ const telegramtoken = "8529663033:AAEBTgtqjKdqg3lG89ZMclD8lPTxN7mp3BI"
 
 const bot = new TelegramBot(telegramtoken, { polling: false });
 
-
 module.exports = bot
