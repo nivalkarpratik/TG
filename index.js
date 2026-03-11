@@ -16,6 +16,7 @@ const { runBacktest } = require("./src/backtestSignals");
 const { authenticate } = require("./src/generate");
 const INPUT_EXCEL = "./NIFTY.xlsx";
 const SYMBOL_COLUMN = "symbol";
+const { startScheduler, updateBacktest } = require("./systemB"); // ← System B
 if (typeof localStorage === "undefined" || localStorage === null) {
   var LocalStorage = require("node-localstorage").LocalStorage;
   localStorage = new LocalStorage("./scratch");
@@ -32,6 +33,9 @@ if (typeof localStorage === "undefined" || localStorage === null) {
 // const telegramchat = "7781596314";
 /////////////------------Lazy bot
 // const telegramtoken = "8529663033:AAEBTgtqjKdqg3lG89ZMclD8lPTxN7mp3BI"
+// const telegramchat = "8559767849"
+/////////////------------IQOO bot 
+// const telegramtoken = "8671371710:AAFXdzpLwRWQ1TNgN8g1PV4Sm8CZ4oMiIbc"
 const telegramchat = "8559767849"
 
 let patternSchedulerTimeout = null;
@@ -39,7 +43,7 @@ let isExecuting = false;
 const emaManager = new EMAManager(fyers);
 const bcvcManager = new BCVCManager(fyers);
 const SEND_FIRST_RUN_NOTIFICATIONS = true;
-// const symbols = ["NSE:BHARATFORG-EQ"];
+// const symbols = ["NSE:TORNTPHARM-EQ"];
 
 const app = express();
 
@@ -470,6 +474,40 @@ const generatePatternId = (symbol, pattern) => {
   }
 };
 
+// ─── System B: record every fired signal into Backtest_Summary.xlsx ──────────
+async function recordSignalToBacktest(symbol, pattern, patternId) {
+  try {
+    const isBull = pattern.crossoverType === "BULLISH_CROSSOVER";
+    const signalCandle = isBull ? pattern.bullishBCVC : pattern.redCandle;
+    const signalTime = signalCandle.timestamp;
+    const entry = signalCandle.close;
+    const sl = isBull ? signalCandle.low : signalCandle.high;
+    const risk = isBull ? +(entry - sl).toFixed(2) : +(sl - entry).toFixed(2);
+    const target = isBull ? +(entry + risk).toFixed(2) : +(entry - risk).toFixed(2);
+
+    await updateBacktest([{
+      patternId,
+      symbol,
+      direction: pattern.crossoverType,   // "BULLISH_CROSSOVER" / "BEARISH_CROSSOVER"
+      signalTime,
+      entry,
+      sl,
+      targetPrice: target,
+      signalHigh: signalCandle.high,
+      signalLow: signalCandle.low,
+      signalClose: signalCandle.close,
+      candles: pattern.candlesBetween,
+      // result / exitTime / exitPrice / pnl / pnlPct — blank = OPEN signal
+    }]);
+
+    console.log(`📊 [SystemB] Backtest recorded: ${symbol} ${pattern.crossoverType}`);
+  } catch (err) {
+    // Never crash the main signal loop
+    console.error(`⚠️  [SystemB] Backtest record failed for ${symbol}:`, err.message);
+  }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // 🎯 OPTIMIZED FOR INTRADAY: Track only within current session
 // Since you run fresh daily, we only need to prevent duplicate notifications
 // for SAME crossover within the trading day (not across days)
@@ -786,7 +824,10 @@ const startlogic = async (isFirstRun = false) => {
               bcvc,
             );
 
-            // 3) Mark as sent in memory
+            // 3) System B — append signal to Backtest_Summary.xlsx
+            await recordSignalToBacktest(symbol, pattern, patternId);
+
+            // 4) Mark as sent in memory
             sentPatterns.add(patternId);
             console.log(`📝 Pattern tracked: ${patternId}`);
           };
@@ -804,6 +845,8 @@ const startlogic = async (isFirstRun = false) => {
                 SEND_FIRST_RUN_NOTIFICATIONS,
                 bcvc,
               );
+              // ✅ System B — append live signal to Backtest_Summary.xlsx
+              await recordSignalToBacktest(symbol, pattern, patternId);
               console.log(`✅ Telegram notification sent for ${symbol}`);
               sentPatterns.add(patternId);
               console.log(`📝 Pattern tracked: ${patternId}`);
@@ -1054,8 +1097,9 @@ const stopPatternScheduler = () => {
   isExecuting = false;
 };
 
-// Start the schedulerN
-startPatternScheduler();
+// Start the scheduler
+startScheduler();       // Report
+// startPatternScheduler();
 // runauth()
 // authenticate()
 // startlogic(true)

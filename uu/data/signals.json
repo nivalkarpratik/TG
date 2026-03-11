@@ -1,0 +1,263 @@
+[
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:13.403Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:18.228Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:22.554Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:26.917Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:31.591Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:36.175Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:40.710Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:45.241Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:49.678Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:54.099Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:10:58.460Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:12:40.118Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:45:02.361Z"
+  },
+  {
+    "symbol": "NSE:BHARATFORG-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:45:09.714Z"
+  },
+  {
+    "symbol": "NSE:HINDALCO-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:45:28.909Z"
+  },
+  {
+    "symbol": "NSE:PAGEIND-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:46:24.318Z"
+  },
+  {
+    "symbol": "NSE:POLYCAB-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": null,
+    "resistance": null,
+    "accumulation": true,
+    "distribution": false,
+    "time": "2026-03-10T06:46:26.861Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:53:13.554Z"
+  },
+  {
+    "symbol": "NSE:BHARATFORG-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:53:21.447Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:56:59.008Z"
+  },
+  {
+    "symbol": "NSE:BHARATFORG-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:57:06.540Z"
+  },
+  {
+    "symbol": "NSE:HINDALCO-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:57:19.071Z"
+  },
+  {
+    "symbol": "NSE:PAGEIND-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:58:06.428Z"
+  },
+  {
+    "symbol": "NSE:POLYCAB-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T06:58:08.190Z"
+  },
+  {
+    "symbol": "NSE:AMBER-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T07:09:42.312Z"
+  },
+  {
+    "symbol": "NSE:BHARATFORG-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T07:09:49.664Z"
+  },
+  {
+    "symbol": "NSE:HINDALCO-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T07:10:02.776Z"
+  },
+  {
+    "symbol": "NSE:PAGEIND-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T07:10:50.913Z"
+  },
+  {
+    "symbol": "NSE:POLYCAB-EQ",
+    "trend": "BEARISH_CROSSOVER",
+    "support": "N/A",
+    "resistance": "N/A",
+    "accumulation": false,
+    "distribution": false,
+    "time": "2026-03-10T07:10:52.971Z"
+  }
+]

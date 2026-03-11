@@ -122,13 +122,6 @@ class BCVCManager {
             isBullish = true;
             bcvcType = '🚀 BULLISH BCVC (WHITE)';
         }
-        else if (isUpBar && isHighVolume && !isBigCandle) {
-            // WHITE: high volume, small range, up bar (mirrors maroon logic)
-            isBCVC = true;
-            candleColor = 'white';
-            isBullish = true;
-            bcvcType = '🚀 BULLISH BCVC (WHITE - High Vol, Small Range)';
-        }
         else if (isDownBar && isHighVolume && isBigCandle) {
             // ORANGE: high volume, big range, down bar
             isBCVC = true;
