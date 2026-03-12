@@ -1,12 +1,12 @@
 const moment = require('moment');
-const fyers  = require('./fyersapi')
+const fyers = require('./fyersapi')
 const bot = require('./telegram')
-const telegramchat ="8559767849"
+const telegramchat = "8559767849"
 
 class BCVCManager {
     constructor() {
         this.fyers = fyers;
-        
+
         this.config = {
             volumePeriod: 20,
             volumeProportion: 1.25,
@@ -685,41 +685,41 @@ class BCVCManager {
         return report;
     }
     static buildSRTelegramBlock(srAnalysis, direction = "BULLISH") {
-  if (!srAnalysis || srAnalysis.error) return "";
+        if (!srAnalysis || srAnalysis.error) return "";
 
-  const fmtLevel = (l) => {
-    const scoreStr = l.score !== undefined ? ` · ${l.score}/100` : "";
-    const touchStr = l.touches !== undefined
-      ? ` · ${l.touches} touch${l.touches !== 1 ? "es" : ""}`
-      : "";
-    const flipStr = l.flippedFrom ? ` [flipped]` : "";
-    return `₹${l.price} (${l.distancePct}% away) [${l.strength}${scoreStr}${touchStr}${flipStr}]`;
-  };
+        const fmtLevel = (l) => {
+            const scoreStr = l.score !== undefined ? ` · ${l.score}/100` : "";
+            const touchStr = l.touches !== undefined
+                ? ` · ${l.touches} touch${l.touches !== 1 ? "es" : ""}`
+                : "";
+            const flipStr = l.flippedFrom ? ` [flipped]` : "";
+            return `₹${l.price} (${l.distancePct}% away) [${l.strength}${scoreStr}${touchStr}${flipStr}]`;
+        };
 
-  const lines = ["", "📊 <b>S/R Levels:</b>"];
+        const lines = ["", "📊 <b>S/R Levels:</b>"];
 
-  if (direction === "BULLISH") {
-    const supports = (srAnalysis.support || []).slice(0, 3);
-    const resistances = (srAnalysis.resistance || []).slice(0, 3);
-    supports.forEach((s, i)    => lines.push(`🟢 S${i + 1}: ${fmtLevel(s)}`));
-    resistances.forEach((r, i) => lines.push(`🔴 R${i + 1}: ${fmtLevel(r)}`));
-    if (srAnalysis.accumulation && srAnalysis.accumulation.length > 0) {
-      const a = srAnalysis.accumulation[0];
-      lines.push(`📦 Accum    : ₹${a.low}–₹${a.high} (${a.candleCount} candles)`);
+        if (direction === "BULLISH") {
+            const supports = (srAnalysis.support || []).slice(0, 1);
+            const resistances = (srAnalysis.resistance || []).slice(0, 1);
+            supports.forEach((s, i) => lines.push(`🟢 S${i + 1}: ${fmtLevel(s)}`));
+            resistances.forEach((r, i) => lines.push(`🔴 R${i + 1}: ${fmtLevel(r)}`));
+            if (srAnalysis.accumulation && srAnalysis.accumulation.length > 0) {
+                const a = srAnalysis.accumulation[0];
+                lines.push(`📦 Accum    : ₹${a.low}–₹${a.high} (${a.candleCount} candles)`);
+            }
+        } else {
+            const resistances = (srAnalysis.resistance || []).slice(0, 1);
+            const supports = (srAnalysis.support || []).slice(0, 1);
+            resistances.forEach((r, i) => lines.push(`🔴 R${i + 1}: ${fmtLevel(r)}`));
+            supports.forEach((s, i) => lines.push(`🟢 S${i + 1}: ${fmtLevel(s)}`));
+            if (srAnalysis.distribution && srAnalysis.distribution.length > 0) {
+                const d = srAnalysis.distribution[0];
+                lines.push(`📤 Dist     : ₹${d.low}–₹${d.high} (${d.candleCount} candles)`);
+            }
+        }
+
+        return lines.join("\n");
     }
-  } else {
-    const resistances = (srAnalysis.resistance || []).slice(0, 3);
-    const supports = (srAnalysis.support || []).slice(0, 3);
-    resistances.forEach((r, i) => lines.push(`🔴 R${i + 1}: ${fmtLevel(r)}`));
-    supports.forEach((s, i)    => lines.push(`🟢 S${i + 1}: ${fmtLevel(s)}`));
-    if (srAnalysis.distribution && srAnalysis.distribution.length > 0) {
-      const d = srAnalysis.distribution[0];
-      lines.push(`📤 Dist     : ₹${d.low}–₹${d.high} (${d.candleCount} candles)`);
-    }
-  }
-
-  return lines.join("\n");
-}
 }
 
 module.exports = BCVCManager;
