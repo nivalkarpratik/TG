@@ -351,7 +351,7 @@ async function backtestSignal(signal) {
       ? maxFavorable - result.entryPrice   // bull: how high above entry
       : result.entryPrice - maxFavorable;  // bear: how far below entry (short)
     result.maxMovePts = parseFloat(rawPts.toFixed(2));
-    result.maxMoveP = parseFloat(((rawPts / result.entryPrice) * 100).toFixed(2));
+    result.maxMoveP = parseFloat((((rawPts / result.entryPrice) * 100) / 10).toFixed(2));
   }
 
   return result;
