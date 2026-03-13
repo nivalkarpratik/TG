@@ -21,6 +21,13 @@
  *   - BULLISH: SL = signal candle LOW  (price must not fall below)
  *   - BEARISH: SL = signal candle HIGH (price must not rise above)
  *
+ * Max Favorable Move (before SL):
+ *   - Tracks the highest price reached (bull) or lowest price reached (bear)
+ *     on each candle BEFORE the SL level is touched for the first time.
+ *   - If SL is never touched (TARGET HIT or OPEN), tracks across all candles.
+ *   - Max Favorable Pts  = maxFavorable − entryPrice  (bull) or reversed (bear)
+ *   - Max Favorable Move % = Max Favorable Pts / entryPrice × 100
+ *
  * Usage:     node backtest_signals.js
  * Exported:  runBacktest, readSignals, backtestSignal, writeResults, fetchCandles
  */
@@ -75,12 +82,14 @@ const RESULT_HEADERS = [
   { header: "Candles to Hit", key: "candlesToHit", width: 16 },
   { header: "PnL (pts)", key: "pnlPoints", width: 14 },
   { header: "PnL %", key: "pnlPct", width: 10 },
+  { header: "Max Favorable Pts (pre-SL)", key: "maxMovePts", width: 24 }, // ← NEW col 18
+  { header: "Max Favorable Move % (pre-SL)", key: "maxMoveP", width: 26 }, // ← NEW col 19
   { header: "Notes", key: "notes", width: 40 },
 ];
 
 // 1-based column indices for formatting
-const PRICE_COLS = [5, 6, 7, 8, 9, 10, 14, 16]; // price fields + PnL pts
-const PCT_COLS = [17];                           // PnL %
+const PRICE_COLS = [5, 6, 7, 8, 9, 10, 14, 16, 18]; // price fields + PnL pts + Max Favorable Pts
+const PCT_COLS = [17, 19];                          // PnL % + Max Favorable Move %
 
 // ─── Pattern ID parser ────────────────────────────────────────────────────────
 // Format: SYMBOL_BULL_<crossoverTs>_<signalTs>  /  SYMBOL_BEAR_<crossoverTs>_<signalTs>
@@ -97,8 +106,8 @@ function parsePatternId(patternId) {
 
 /**
  * Calculate PnL for a closed trade.
- * @param {number} entryPrice
- * @param {number} exitPrice
+ * @param {number}  entryPrice
+ * @param {number}  exitPrice
  * @param {boolean} isBullish
  * @returns {{ pnlPoints: number, pnlPct: number }}
  */
@@ -176,8 +185,12 @@ async function readSignals(inputFile = INPUT_FILE) {
  * 4. Compute from Fyers data:
  *      BULLISH → SL = signal candle LOW,  Entry = next candle open, Target = entry + risk
  *      BEARISH → SL = signal candle HIGH, Entry = next candle open, Target = entry - risk
- * 5. Walk forward candles to find first SL or Target hit
- * 6. Calculate PnL for closed trades
+ * 5. Walk forward candles:
+ *    - Track max favorable excursion ONLY on candles where SL has NOT been touched yet
+ *    - On the candle where SL is first touched, we still credit the favorable side
+ *      of that candle (high for bull, low for bear) before stopping tracking
+ *    - Detect first SL or Target hit as before
+ * 6. Calculate PnL for closed trades; maxMovePts / maxMoveP for all trades with a valid entry
  */
 async function backtestSignal(signal) {
   const result = {
@@ -198,6 +211,8 @@ async function backtestSignal(signal) {
     candlesToHit: null,
     pnlPoints: null,
     pnlPct: null,
+    maxMovePts: null, // ← NEW: max favorable points before SL touched
+    maxMoveP: null, // ← NEW: max favorable % before SL touched
     notes: "",
   };
 
@@ -268,20 +283,42 @@ async function backtestSignal(signal) {
   let candleCount = 0;
   let hit = null;
 
+  // maxFavorable: best price reached in the trade's favor, BEFORE SL is touched.
+  // slTouched: once true, we stop updating maxFavorable on subsequent candles.
+  let maxFavorable = result.entryPrice;
+  let slTouched = false;
+
   for (const candle of forwardCandles) {
     candleCount++;
 
     if (isBullish) {
-      // Long: TP hit when price rises to target, SL hit when price falls to SL
       const tpHit = candle.high >= result.target;
       const slHit = candle.low <= result.stopLoss;
+
+      // Update max favorable excursion only while SL has not been touched.
+      // On the very candle where SL fires, we still credit candle.high
+      // because price can reach a high BEFORE reversing to hit the low.
+      if (!slTouched) {
+        if (candle.high > maxFavorable) maxFavorable = candle.high;
+        if (slHit) slTouched = true;
+      }
+
       if (slHit && tpHit) { hit = { result: "SL HIT", hitTime: candle.timestamp, hitPrice: result.stopLoss }; break; }
       if (tpHit) { hit = { result: "TARGET HIT", hitTime: candle.timestamp, hitPrice: result.target }; break; }
       if (slHit) { hit = { result: "SL HIT", hitTime: candle.timestamp, hitPrice: result.stopLoss }; break; }
+
     } else {
-      // Short: TP hit when price falls to target, SL hit when price rises to SL
       const tpHit = candle.low <= result.target;
       const slHit = candle.high >= result.stopLoss;
+
+      // Update max favorable excursion only while SL has not been touched.
+      // On the very candle where SL fires, we still credit candle.low
+      // because price can reach a low BEFORE reversing up to hit the high.
+      if (!slTouched) {
+        if (candle.low < maxFavorable) maxFavorable = candle.low;
+        if (slHit) slTouched = true;
+      }
+
       if (slHit && tpHit) { hit = { result: "SL HIT", hitTime: candle.timestamp, hitPrice: result.stopLoss }; break; }
       if (tpHit) { hit = { result: "TARGET HIT", hitTime: candle.timestamp, hitPrice: result.target }; break; }
       if (slHit) { hit = { result: "SL HIT", hitTime: candle.timestamp, hitPrice: result.stopLoss }; break; }
@@ -302,6 +339,19 @@ async function backtestSignal(signal) {
     result.result = "OPEN";
     result.notes = `Checked ${forwardCandles.length} candle(s) — neither SL nor Target hit yet`;
     // pnlPoints / pnlPct left null for open trades
+  }
+
+  // ── Max Favorable Move (pre-SL) ───────────────────────────────────────────
+  // How far did price move in your favor from entry before SL was ever touched?
+  // For TARGET HIT or OPEN trades, this covers the full run (SL was never hit).
+  // Points and % are always >= 0 when price moved favorably; can be 0 if entry
+  // candle immediately reversed and first candle already hit SL.
+  if (result.entryPrice != null) {
+    const rawPts = isBullish
+      ? maxFavorable - result.entryPrice   // bull: how high above entry
+      : result.entryPrice - maxFavorable;  // bear: how far below entry (short)
+    result.maxMovePts = parseFloat(rawPts.toFixed(2));
+    result.maxMoveP = parseFloat(((rawPts / result.entryPrice) * 100).toFixed(2));
   }
 
   return result;
@@ -351,6 +401,8 @@ async function writeResults(rows, outputFile = OUTPUT_FILE) {
       candlesToHit: r.candlesToHit ?? null,
       pnlPoints: r.pnlPoints ?? null,
       pnlPct: r.pnlPct ?? null,
+      maxMovePts: r.maxMovePts ?? null, // ← NEW col 18
+      maxMoveP: r.maxMoveP ?? null, // ← NEW col 19
       notes: r.notes,
     });
 
@@ -378,6 +430,18 @@ async function writeResults(rows, outputFile = OUTPUT_FILE) {
         name: "Arial", size: 10, bold: true,
         color: { argb: r.pnlPct >= 0 ? "FF006400" : "FF8B0000" },
       };
+    }
+
+    // Max Favorable Pts — dark blue bold
+    const maxPtsCell = row.getCell(18);
+    if (maxPtsCell.value != null) {
+      maxPtsCell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF1F3864" } };
+    }
+
+    // Max Favorable Move % — dark blue bold
+    const maxPctCell = row.getCell(19);
+    if (maxPctCell.value != null) {
+      maxPctCell.font = { name: "Arial", size: 10, bold: true, color: { argb: "FF1F3864" } };
     }
 
     const fill =
@@ -413,13 +477,9 @@ async function writeResults(rows, outputFile = OUTPUT_FILE) {
   });
 
   summaryRow.eachCell({ includeEmpty: false }, (cell) => {
-    cell.font = { name: "Arial", bold: true, size: 11 };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F3864" } };
     cell.border = CELL_BORDER;
-    cell.font = {
-      name: "Arial", bold: true, size: 11,
-      color: { argb: "FFFFFFFF" },
-    };
+    cell.font = { name: "Arial", bold: true, size: 11, color: { argb: "FFFFFFFF" } };
   });
 
   // Colour the summary PnL cell
@@ -464,17 +524,21 @@ async function runBacktest(opts = {}) {
       const r = await backtestSignal(signal);
       results.push(r);
       const pnlStr = r.pnlPoints != null ? ` | PnL: ${r.pnlPoints > 0 ? "+" : ""}${r.pnlPoints} pts (${r.pnlPct}%)` : "";
-      console.log(`${r.result}${r.hitTime ? " @ " + r.hitTime : ""}${pnlStr}`);
+      const maxMoveStr = r.maxMovePts != null ? ` | Max Favorable (pre-SL): +${r.maxMovePts} pts (+${r.maxMoveP}%)` : "";
+      console.log(`${r.result}${r.hitTime ? " @ " + r.hitTime : ""}${pnlStr}${maxMoveStr}`);
     } catch (err) {
       console.log(`ERROR: ${err.message}`);
       results.push({
-        patternId: signal.patternId, symbol: signal.symbol,
+        patternId: signal.patternId,
+        symbol: signal.symbol,
         crossoverType: signal.crossoverType,
         signalTime: null, signalHigh: null, signalLow: null, signalClose: null,
         entryPrice: null, stopLoss: null, target: null,
         syncOk: null, result: "ERROR",
         hitTime: null, hitPrice: null, candlesToHit: null,
         pnlPoints: null, pnlPct: null,
+        maxMovePts: null,
+        maxMoveP: null,
         notes: err.message,
       });
     }
