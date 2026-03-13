@@ -36,8 +36,7 @@ if (typeof localStorage === "undefined" || localStorage === null) {
   var LocalStorage = require("node-localstorage").LocalStorage;
   localStorage = new LocalStorage("./scratch");
 }
-
-/////////////------------Equity Scripts
+/////////////------------ogbot
 // const telegramtoken = '8199688040:AAHGqr4cECCMb9kd4qXNM5bKAXXrqj8shQk';
 const telegramchat = "-1003727905299";
 /////////////------------pgfbot
@@ -54,7 +53,6 @@ const telegramchat = "-1003727905299";
 // const telegramtoken = "8671371710:AAFXdzpLwRWQ1TNgN8g1PV4Sm8CZ4oMiIbc"
 // const telegramchat = "8559767849"
 
-
 // ─────────────────────────────────────────────────────────────────
 // PERSISTENT sentPatterns — survives server restarts
 // Stored in ./scratch/sentPatterns.json, auto-cleared daily
@@ -68,29 +66,38 @@ const loadSentPatterns = () => {
 
     const raw = fs.readFileSync(SENT_PATTERNS_FILE, "utf8");
     const parsed = JSON.parse(raw);
+    const today = moment().format("YYYY-MM-DD");
 
-    if (parsed.date !== moment().format("YYYY-MM-DD")) {
-      console.log(`🗑️  sentPatterns: stale date (${parsed.date}), clearing for today`);
-      fs.unlinkSync(SENT_PATTERNS_FILE);
-      return new Set();
-    }
+    // Keep patterns from TODAY and YESTERDAY only.
+    // Yesterday's patterns preserve attempt number continuity (Attempt #1 → #2).
+    // Anything older is dropped — prevents file bloating forever.
+    const yesterday = moment().subtract(1, "day").format("YYYY-MM-DD");
+    const allPatterns = parsed.patterns || [];
 
-    const patterns = new Set(parsed.patterns || []);
-    console.log(`📂 Loaded ${patterns.size} previously sent patterns from disk`);
-    return patterns;
+    const kept = allPatterns.filter((entry) => {
+      // Support both old format (plain string) and new format ({ id, date })
+      const date = typeof entry === "object" ? entry.date : null;
+      return !date || date === today || date === yesterday;
+    });
+
+    const patterns = new Set(kept.map((e) => (typeof e === "object" ? e.id : e)));
+
+    const todayCount = kept.filter((e) => (typeof e === "object" ? e.date : null) === today).length;
+    const yesterdayCount = kept.filter((e) => (typeof e === "object" ? e.date : null) === yesterday).length;
+    const legacyCount = kept.filter((e) => typeof e === "string").length;
+
+    console.log(`📂 Loaded sentPatterns — Today: ${todayCount} | Yesterday: ${yesterdayCount} | Legacy: ${legacyCount} | Total active: ${patterns.size}`);
+    return { patterns, rawEntries: kept };
   } catch (err) {
     console.error("⚠️  Failed to load sentPatterns from disk:", err.message);
-    return new Set();
+    return { patterns: new Set(), rawEntries: [] };
   }
 };
 
-const saveSentPatterns = (sentPatterns) => {
+const saveSentPatterns = (sentPatterns, rawEntries) => {
   try {
     if (!fs.existsSync("./scratch")) fs.mkdirSync("./scratch", { recursive: true });
-    const payload = {
-      date: moment().format("YYYY-MM-DD"),
-      patterns: Array.from(sentPatterns),
-    };
+    const payload = { patterns: rawEntries };
     fs.writeFileSync(SENT_PATTERNS_FILE, JSON.stringify(payload, null, 2), "utf8");
   } catch (err) {
     console.error("⚠️  Failed to save sentPatterns to disk:", err.message);
@@ -142,7 +149,7 @@ let isExecuting = false;
 const emaManager = new EMAManager(fyers);
 const bcvcManager = new BCVCManager(fyers);
 const srAnalyzer = new SRAnalyzer();
-const SEND_FIRST_RUN_NOTIFICATIONS = true;
+const SEND_FIRST_RUN_NOTIFICATIONS = false;
 
 const app = express();
 
@@ -350,8 +357,8 @@ const getTradingMinutesBetween = (startUnix, endUnix) => {
 
 // ─────────────────────────────────────────────────────────────────
 // EMA9 helper: per-candle EMA9-of-Lows series
-// ─────────────────────────────────────────────────────────────────
 // fieldIndex: 3 = low (bullish EMA9-of-Lows), 2 = high (bearish EMA9-of-Highs)
+// ─────────────────────────────────────────────────────────────────
 const computeEma9Series = (rawCandles, period = 9, fieldIndex = 3) => {
   const multiplier = 2 / (period + 1);
   const ema9Series = new Array(rawCandles.length).fill(null);
@@ -376,7 +383,7 @@ const computeEma9Series = (rawCandles, period = 9, fieldIndex = 3) => {
 // ── BULLISH (after bullish crossover) ────────────────────────────
 //   Step 1 — RED candle: close < open AND close < EMA9
 //             (pullback below EMA9 after bullish crossover)
-//   Step 2 — Immediately next 1 candle: GREEN signal where BOTH:
+//   Step 2 — Immediately next 1 candle: GREEN signal where EITHER:
 //     Cond 1: green close > EMA9        (recrossed above EMA9)
 //     Cond 2: green close > red open    (closed above red candle open)
 //   Entry = green close | SL = red low
@@ -384,12 +391,12 @@ const computeEma9Series = (rawCandles, period = 9, fieldIndex = 3) => {
 // ── BEARISH (exact mirror of bullish) ────────────────────────────
 //   Step 1 — GREEN candle: close > open AND close > EMA9
 //             (pullback above EMA9 after bearish crossover)
-//   Step 2 — Immediately next 1 candle: RED signal where BOTH:
+//   Step 2 — Immediately next 1 candle: RED signal where EITHER:
 //     Cond 1: red close < EMA9          (recrossed below EMA9)
 //     Cond 2: red close < green open    (closed below green candle open)
 //   Entry = red close | SL = green high
 //
-// ── What if only Cond 1 passes but not Cond 2? ───────────────────
+// ── What if NEITHER Cond 1 nor Cond 2 passes? ────────────────────
 //   → Logs ⛔, skips that candle, keeps scanning next setup candle.
 //   → No throw, no crash — signal simply not generated.
 // ─────────────────────────────────────────────────────────────────
@@ -444,7 +451,7 @@ const analyzePattern = (emadata, rawCandles) => {
 
       console.log(`  🔴 RED candle at ${moment.unix(redTs).format("HH:mm")} | open=${redOpen.toFixed(2)}  close=${redClose.toFixed(2)}  low=${redLow.toFixed(2)}  ema9=${redEma9.toFixed(2)}`);
 
-      // Step 2: check immediately next 1 candle
+      // Step 2: check immediately next 1 candle only
       const lookAhead = candlesAfterCrossover.slice(i + 1, i + 2);
 
       for (const { candle: greenCandle, ema9: greenEma9 } of lookAhead) {
@@ -462,15 +469,16 @@ const analyzePattern = (emadata, rawCandles) => {
           continue;
         }
 
-        const cond1_aboveEma9 = greenClose > greenEma9;  // Cond 1
-        const cond2_aboveRedOpen = greenClose > redOpen;    // Cond 2
+        const cond1_aboveEma9 = greenClose > greenEma9; // Cond 1
+        const cond2_aboveRedOpen = greenClose > redOpen;   // Cond 2
 
         console.log(`     🕯️  Green candidate at ${moment.unix(greenTs).format("HH:mm")} | open=${greenOpen.toFixed(2)}  close=${greenClose.toFixed(2)}  ema9=${greenEma9.toFixed(2)}  redOpen=${redOpen.toFixed(2)}`);
         console.log(`         Cond 1 — close (${greenClose.toFixed(2)}) > EMA9 (${greenEma9.toFixed(2)}):        ${cond1_aboveEma9 ? "✅ PASS" : "❌ FAIL"}`);
         console.log(`         Cond 2 — close (${greenClose.toFixed(2)}) > red open (${redOpen.toFixed(2)}): ${cond2_aboveRedOpen ? "✅ PASS" : "❌ FAIL"}`);
 
-        if (!cond1_aboveEma9 || !cond2_aboveRedOpen) {
-          console.log(`         ⛔ Both conditions required — not confirmed. Scanning next red...`);
+        // Cond 1 is MANDATORY — Cond 2 is optional (pass or fail)
+        if (!cond1_aboveEma9) {
+          console.log(`         ⛔ Cond 1 FAILED (mandatory) — no signal regardless of Cond 2`);
           continue;
         }
         if (!isToday(greenTs)) {
@@ -508,7 +516,7 @@ const analyzePattern = (emadata, rawCandles) => {
       console.log(`     ⏩ No valid green within 1 candle after red at ${moment.unix(redTs).format("HH:mm")} — scanning next red...`);
     }
 
-    return { found: false, reason: "No matching red-below-EMA9 → green-above-EMA9-and-redOpen pattern found" };
+    return { found: false, reason: "No matching red-below-EMA9 → green-above-EMA9-or-redOpen pattern found" };
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -526,13 +534,11 @@ const analyzePattern = (emadata, rawCandles) => {
       const greenTs = greenCandle[0];
 
       // Step 1 (mirror): must be a green candle closing ABOVE EMA9
-      //   (pullback above EMA9 after bearish crossover — same logic as
-      //    red closing below EMA9 in bullish)
       if (!(greenClose > greenOpen) || !(greenClose > greenEma9)) continue;
 
       console.log(`  🟢 GREEN setup at ${moment.unix(greenTs).format("HH:mm")} | open=${greenOpen.toFixed(2)}  close=${greenClose.toFixed(2)}  high=${greenHigh.toFixed(2)}  ema9=${greenEma9.toFixed(2)}`);
 
-      // Step 2: check immediately next 1 candle
+      // Step 2: check immediately next 1 candle only
       const lookAhead = candlesAfterCrossover.slice(i + 1, i + 2);
 
       for (const { candle: redCandle, ema9: redEma9 } of lookAhead) {
@@ -550,15 +556,16 @@ const analyzePattern = (emadata, rawCandles) => {
           continue;
         }
 
-        const cond1_belowEma9 = redClose < redEma9;    // Cond 1 (mirror of green > EMA9)
-        const cond2_belowGreenOpen = redClose < greenOpen;  // Cond 2 (mirror of green > red open)
+        const cond1_belowEma9 = redClose < redEma9;    // Cond 1
+        const cond2_belowGreenOpen = redClose < greenOpen;  // Cond 2
 
         console.log(`     🕯️  Red candidate at ${moment.unix(redTs).format("HH:mm")} | open=${redOpen.toFixed(2)}  close=${redClose.toFixed(2)}  ema9=${redEma9.toFixed(2)}  greenOpen=${greenOpen.toFixed(2)}`);
         console.log(`         Cond 1 — close (${redClose.toFixed(2)}) < EMA9 (${redEma9.toFixed(2)}):            ${cond1_belowEma9 ? "✅ PASS" : "❌ FAIL"}`);
         console.log(`         Cond 2 — close (${redClose.toFixed(2)}) < green open (${greenOpen.toFixed(2)}): ${cond2_belowGreenOpen ? "✅ PASS" : "❌ FAIL"}`);
 
-        if (!cond1_belowEma9 || !cond2_belowGreenOpen) {
-          console.log(`         ⛔ Both conditions required — not confirmed. Scanning next green...`);
+        // Cond 1 is MANDATORY — Cond 2 is optional (pass or fail)
+        if (!cond1_belowEma9) {
+          console.log(`         ⛔ Cond 1 FAILED (mandatory) — no signal regardless of Cond 2`);
           continue;
         }
         if (!isToday(redTs)) {
@@ -596,7 +603,7 @@ const analyzePattern = (emadata, rawCandles) => {
       console.log(`     ⏩ No valid red within 1 candle after green at ${moment.unix(greenTs).format("HH:mm")} — scanning next green...`);
     }
 
-    return { found: false, reason: "No matching green-above-EMA9 → red-below-EMA9-and-greenOpen pattern found" };
+    return { found: false, reason: "No matching green-above-EMA9 → red-below-EMA9-or-greenOpen pattern found" };
   }
 
   return { found: false, reason: `Unknown crossover type: ${latestCrossover.type}` };
@@ -645,7 +652,9 @@ const generatePatternId = (symbol, pattern) => {
 };
 
 // ── Load persisted state on startup ──────────────────────────────
-let sentPatterns = loadSentPatterns();
+const _loaded = loadSentPatterns();
+let sentPatterns = _loaded.patterns;
+let sentPatternsRaw = _loaded.rawEntries;  // date-tagged entries for saving
 let symbolCrossoverCache = loadCrossoverCache();
 
 const startlogic = async (isFirstRun = false) => {
@@ -705,14 +714,13 @@ const startlogic = async (isFirstRun = false) => {
         const currentCrossoverKey = `${latestCrossover.type}_${latestCrossover.timestampUnix}`;
         let isNewOrDifferentCrossover = false;
 
-        // new
         if (!cachedCrossover) {
           isNewOrDifferentCrossover = true;
           symbolCrossoverCache.set(symbol, {
             crossoverTimestamp: latestCrossover.timestampUnix,
             crossoverType: latestCrossover.type,
             key: currentCrossoverKey,
-            attemptCount: 0,   // will be incremented when pattern is confirmed
+            attemptCount: 0,  // will be incremented when pattern is confirmed
           });
           saveCrossoverCache(symbolCrossoverCache);
           console.log(`✓ New crossover for ${symbol}: ${latestCrossover.type}`);
@@ -722,28 +730,38 @@ const startlogic = async (isFirstRun = false) => {
           console.log(`🔄 ⚡ DIFFERENT CROSSOVER for ${symbol}!`);
           console.log(`   Previous: ${cachedCrossover.crossoverType} @ ${moment.unix(cachedCrossover.crossoverTimestamp).format("HH:mm")}`);
           console.log(`   Current:  ${latestCrossover.type} @ ${crossoverTime.format("HH:mm")}`);
+
+          // ── Prune sentPatterns: drop ALL entries belonging to the OLD crossover.
+          // They are dead — that crossover will never be picked up again.
+          const oldDir = cachedCrossover.crossoverType === "BULLISH_CROSSOVER" ? "BULL" : "BEAR";
+          const oldPrefix = `${symbol}_${oldDir}_${cachedCrossover.crossoverTimestamp}`;
+          const beforePrune = sentPatternsRaw.length;
+          sentPatternsRaw = sentPatternsRaw.filter((e) => {
+            const id = typeof e === "object" ? e.id : e;
+            return !id.startsWith(oldPrefix);
+          });
+          // Rebuild the Set from pruned raw entries
+          sentPatterns = new Set(sentPatternsRaw.map((e) => (typeof e === "object" ? e.id : e)));
+          const pruned = beforePrune - sentPatternsRaw.length;
+          if (pruned > 0) {
+            console.log(`🗑️  Pruned ${pruned} stale signal(s) for old crossover: ${oldPrefix}`);
+            saveSentPatterns(sentPatterns, sentPatternsRaw);
+          }
+
           symbolCrossoverCache.set(symbol, {
             crossoverTimestamp: latestCrossover.timestampUnix,
             crossoverType: latestCrossover.type,
             key: currentCrossoverKey,
-            attemptCount: 0,   // reset for new crossover
+            attemptCount: 0,
           });
           saveCrossoverCache(symbolCrossoverCache);
         }
-
         if (!isNewOrDifferentCrossover) {
-          const crossoverTypePrefix = latestCrossover.type.includes("BULLISH") ? "BULL" : "BEAR";
-          const potentialPatternPrefix = `${symbol}_${crossoverTypePrefix}_${latestCrossover.timestampUnix}`;
-          const alreadySentThisPattern = Array.from(sentPatterns).some(
-            (id) => id.startsWith(potentialPatternPrefix),
-          );
-
-          if (alreadySentThisPattern) {
-            skippedSymbols++;
-            console.log(`⏭️  Skipping ${symbol}: Pattern already sent for this crossover`);
-            continue;
-          }
-          console.log(`✓ Processing ${symbol}: Same crossover, pattern still forming`);
+          // ── Do NOT skip here anymore. Let analyzePattern run and find
+          // the latest signal candle. The patternId check below (isNewPattern)
+          // will correctly skip if this exact signal was already sent,
+          // OR allow it through if it's a new signal candle (new attempt).
+          console.log(`✓ Processing ${symbol}: Same crossover — checking for new signal candle...`);
         }
 
         recentCrossovers++;
@@ -755,12 +773,6 @@ const startlogic = async (isFirstRun = false) => {
         const pattern = analyzePattern(emadata, rawCandles);
 
         if (pattern.found) {
-          // ── Skip bullish signals — bearish only ──────────────────
-          if (pattern.crossoverType !== "BEARISH_CROSSOVER") {
-            console.log(`⏭️  Skipping ${symbol}: Bullish signal (bearish-only mode)`);
-            continue;
-          }
-
           // signal candle differs by direction
           const signalCandle = pattern.crossoverType === "BULLISH_CROSSOVER"
             ? pattern.greenCandle
@@ -769,7 +781,7 @@ const startlogic = async (isFirstRun = false) => {
           const srAnalysis = getSRBeforeSignal(rawCandles, pattern.crossover.timestampUnix, signalCandle.close);
           const bcvcForSR = {
             srAnalysis,
-            formations: [],   // writePatternToExcel iterates this — empty is safe
+            formations: [],  // writePatternToExcel iterates this — empty is safe
           };
 
           const dowAnalysis = analyzeDowTheory(rawCandles, pattern.crossoverType);
@@ -799,44 +811,44 @@ const startlogic = async (isFirstRun = false) => {
             entryMapBlock = buildEntryMapTelegramBlock(entryScore);
           } catch (e) { console.error("⚠️ Entry scoring failed:", e.message); }
 
-          // AFTER
           patternsFound++;
 
           const patternId = generatePatternId(symbol, pattern);
           const isNewPattern = !sentPatterns.has(patternId);
 
-          // ── Increment attempt count for this crossover ────────────
-          let attemptNumber = 1;
-          if (isNewPattern) {
-            const cachedEntry = symbolCrossoverCache.get(symbol);
-            if (cachedEntry) {
-              cachedEntry.attemptCount = (cachedEntry.attemptCount || 0) + 1;
-              attemptNumber = cachedEntry.attemptCount;
-              symbolCrossoverCache.set(symbol, cachedEntry);
-              saveCrossoverCache(symbolCrossoverCache);
-            }
-          }
+          // ── Derive attempt number from sentPatterns (source of truth) ─
+          // Count how many signals have already been sent for this exact
+          // crossover (same symbol + direction + crossover timestamp).
+          // New pattern = existing count + 1. Already sent = existing count.
+          const dir = pattern.crossoverType === "BULLISH_CROSSOVER" ? "BULL" : "BEAR";
+          const crossoverPrefix = `${symbol}_${dir}_${pattern.crossover.timestampUnix}`;
+          const previousAttempts = Array.from(sentPatterns).filter(
+            (id) => id.startsWith(crossoverPrefix)
+          ).length;
+          const attemptNumber = isNewPattern ? previousAttempts + 1 : previousAttempts;
 
           console.log(`✅ PATTERN FOUND for ${symbol}! [${pattern.crossoverType}] — Attempt #${attemptNumber}`);
           console.log(`🆔 Pattern ID: ${patternId}`);
           console.log(`🔔 Status: ${isNewPattern ? "NEW" : "ALREADY SENT"}`);
           console.log(`📊 Summary:`, JSON.stringify(pattern.summary, null, 2));
 
+          // ── Declare tvLink and exits BEFORE building message ──────
+          // FIX: these were previously declared after the template literals
+          // that reference them, causing "tvLink is not defined" at runtime.
           const tvLink = getTradingViewLink(symbol);
           const { risk, t1, t2 } = calcTieredExits(pattern.entryPrice, pattern.stopLoss, pattern.crossoverType);
 
           // srBlock may contain raw < > price symbols (e.g. "< ₹3295") that Telegram's
-          // HTML parser mistakes for tags, causing 400 "Unsupported start tag" errors.
-          // We escape only the < > that are NOT part of allowed Telegram HTML tags.
-          // srBlock from BCVCManager is plain text — contains NO HTML tags.
-          // Any < or > are raw price comparison symbols that break Telegram HTML mode.
-          // Escape ALL of them unconditionally — the safest approach.
+          // HTML parser mistakes for tags — escape them all unconditionally.
           const escapeSrBlock = (text) => {
             if (!text) return "";
             return text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
           };
 
-          const rawSrBlock = BCVCManager.buildSRTelegramBlock(srAnalysis, pattern.crossoverType === "BULLISH_CROSSOVER" ? "BULLISH" : "BEARISH");
+          const rawSrBlock = BCVCManager.buildSRTelegramBlock(
+            srAnalysis,
+            pattern.crossoverType === "BULLISH_CROSSOVER" ? "BULLISH" : "BEARISH",
+          );
           const srBlock = escapeSrBlock(rawSrBlock);
 
           // ── Build Telegram message based on direction ───────────
@@ -848,16 +860,17 @@ const startlogic = async (isFirstRun = false) => {
                 : niftyBias.bias === "SHORT" ? `${niftyBias.emoji} ${niftyBias.bias} — Counter Trend ⚠️`
                   : `${niftyBias.emoji} ${niftyBias.bias} — Choppy ⚠️`;
 
-            // Condition labels — show actual values for clarity
-            const cond1Label = pattern.greenCandle.close > pattern.greenCandle.ema9
-              ? `✅ Green candle closes above 9EMA (₹${pattern.greenCandle.close} &gt; ₹${pattern.greenCandle.ema9})`
-              : `❌ Green candle closes above 9EMA (₹${pattern.greenCandle.close} not above ₹${pattern.greenCandle.ema9})`;
-            const cond2Label = pattern.greenCandle.close > pattern.redCandle.open
-              ? `✅ Green candle closes above Red open (₹${pattern.greenCandle.close} &gt; ₹${pattern.redCandle.open})`
-              : `❌ Green candle closes above Red open (₹${pattern.greenCandle.close} not above ₹${pattern.redCandle.open})`;
+            const c1Bull = pattern.greenCandle.close > pattern.greenCandle.ema9;
+            const c2Bull = pattern.greenCandle.close > pattern.redCandle.open;
+            const cond1Label = c1Bull
+              ? `✅ <b>Cond 1 PASS</b> — Green close (₹${pattern.greenCandle.close}) &gt; 9EMA (₹${pattern.greenCandle.ema9})`
+              : `❌ <b>Cond 1 FAIL</b> — Green close (₹${pattern.greenCandle.close}) NOT above 9EMA (₹${pattern.greenCandle.ema9})`;
+            const cond2Label = c2Bull
+              ? `✅ <b>Cond 2 PASS</b> — Green close (₹${pattern.greenCandle.close}) &gt; Red open (₹${pattern.redCandle.open})`
+              : `❌ <b>Cond 2 FAIL</b> — Green close (₹${pattern.greenCandle.close}) NOT above Red open (₹${pattern.redCandle.open})`;
 
             telegramMessage = `
-🟢 <b>BULLISH SIGNAL</b> — ${symbol}  | 🎯 Attempt #${attemptNumber}
+🟢 <b>BULLISH SIGNAL</b> — ${symbol}  |  🎯 Attempt #${attemptNumber}
 ━━━━━━━━━━━━━━━━━━━━━━━━
 🧭 Nifty Bias     : ${alignLabel}
 📊 <b>Chart         :</b> <a href="${tvLink}">${symbol} (15min)</a>
@@ -887,15 +900,17 @@ ${srBlock}
                 : niftyBias.bias === "LONG" ? `${niftyBias.emoji} ${niftyBias.bias} — Counter Trend ⚠️`
                   : `${niftyBias.emoji} ${niftyBias.bias} — Choppy ⚠️`;
 
-            const cond1Label = pattern.redCandle.close < pattern.redCandle.ema9
-              ? `✅ Red candle closes below 9EMA (₹${pattern.redCandle.close} &lt; ₹${pattern.redCandle.ema9})`
-              : `❌ Red candle closes below 9EMA (₹${pattern.redCandle.close} not below ₹${pattern.redCandle.ema9})`;
-            const cond2Label = pattern.redCandle.close < pattern.greenCandle.open
-              ? `✅ Red candle closes below Green open (₹${pattern.redCandle.close} &lt; ₹${pattern.greenCandle.open})`
-              : `❌ Red candle closes below Green open (₹${pattern.redCandle.close} not below ₹${pattern.greenCandle.open})`;
+            const c1Bear = pattern.redCandle.close < pattern.redCandle.ema9;
+            const c2Bear = pattern.redCandle.close < pattern.greenCandle.open;
+            const cond1Label = c1Bear
+              ? `✅ <b>Cond 1 PASS</b> — Red close (₹${pattern.redCandle.close}) &lt; 9EMA (₹${pattern.redCandle.ema9})`
+              : `❌ <b>Cond 1 FAIL</b> — Red close (₹${pattern.redCandle.close}) NOT below 9EMA (₹${pattern.redCandle.ema9})`;
+            const cond2Label = c2Bear
+              ? `✅ <b>Cond 2 PASS</b> — Red close (₹${pattern.redCandle.close}) &lt; Green open (₹${pattern.greenCandle.open})`
+              : `❌ <b>Cond 2 FAIL</b> — Red close (₹${pattern.redCandle.close}) NOT below Green open (₹${pattern.greenCandle.open})`;
 
             telegramMessage = `
-🔴 <b>BEARISH SIGNAL</b> — ${symbol}  | 🎯 Attempt #${attemptNumber}
+🔴 <b>BEARISH SIGNAL</b> — ${symbol}  |  🎯 Attempt #${attemptNumber}
 ━━━━━━━━━━━━━━━━━━━━━━━━
 🧭 Nifty Bias     : ${alignLabel}
 📊 <b>Chart         :</b> <a href="${tvLink}">${symbol} (15min)</a>
@@ -924,9 +939,9 @@ ${srBlock}
             newPatternsFound++;
             try {
               await bot.sendMessage(telegramchat, telegramMessage, { parse_mode: "HTML" });
-              console.log(`✅ Telegram notification sent for ${symbol}`);
               sentPatterns.add(patternId);
-              saveSentPatterns(sentPatterns);
+              sentPatternsRaw.push({ id: patternId, date: moment().format("YYYY-MM-DD") });
+              saveSentPatterns(sentPatterns, sentPatternsRaw);
               console.log(`📝 Pattern persisted to disk: ${patternId}`);
             } catch (telegramError) {
               console.error(`❌ Failed to send Telegram:`, telegramError.message);
@@ -965,7 +980,9 @@ ${srBlock}
     console.log(`Recent crossovers: ${recentCrossovers}`);
     console.log(`Patterns found: ${patternsFound}`);
     console.log(`New notifications sent: ${newPatternsFound}`);
-    console.log(`Total patterns tracked today: ${sentPatterns.size}`);
+    const todayStr = moment().format("YYYY-MM-DD");
+    const todaysSentCount = sentPatternsRaw.filter((e) => (typeof e === "object" ? e.date : null) === todayStr).length;
+    console.log(`Total patterns tracked today: ${todaysSentCount}  (all-time active: ${sentPatterns.size})`);
     console.log(`Success rate: ${recentCrossovers > 0 ? ((patternsFound / recentCrossovers) * 100).toFixed(2) : 0}%`);
     console.log("=".repeat(60));
   } catch (error) {
@@ -1053,8 +1070,10 @@ const stopPatternScheduler = () => {
   isExecuting = false;
 };
 
-startPatternScheduler();
+// startPatternScheduler();
+runBacktest();
 // runauth();
+
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3100;
 app.listen(PORT, async () => {
