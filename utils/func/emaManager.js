@@ -12,8 +12,8 @@ class EMAManager {
     this.emaCache = new Map();
 
     this.timeframe = {
-      resolution: "15", 
-      duration: 15, 
+      resolution: "15",
+      duration: 15,
       rollingDays: 100,
     };
 
@@ -48,10 +48,16 @@ class EMAManager {
     }
 
     const lows = candles.map((candle) => parseFloat(candle[3]));
+    const highs = candles.map((candle) => parseFloat(candle[2]));
     const closes = candles.map((candle) => parseFloat(candle[4]));
 
     let ema9Low = this.calculateSingleEMA(
       lows,
+      this.ema9Period,
+      this.ema9Multiplier,
+    );
+    let ema9High = this.calculateSingleEMA(
+      highs,
       this.ema9Period,
       this.ema9Multiplier,
     );
@@ -61,14 +67,16 @@ class EMAManager {
       this.ema100Multiplier,
     );
 
-    if (!ema9Low || !ema100Close) {
+    if (!ema9Low || !ema9High || !ema100Close) {
       return null;
     }
 
     return {
       ema9Low: ema9Low.current,
-      ema100Close: ema100Close.current,
       ema9LowPrevious: ema9Low.previous,
+      ema9High: ema9High.current,
+      ema9HighPrevious: ema9High.previous,
+      ema100Close: ema100Close.current,
       ema100ClosePrevious: ema100Close.previous,
       lastLow: lows[lows.length - 1],
       lastClose: closes[closes.length - 1],
@@ -627,10 +635,12 @@ class EMAManager {
             const volume = parseFloat(candle[5]);
 
             const ema9Low = emaResult.ema9Low;
+            const ema9High = emaResult.ema9High;
             const ema100Close = emaResult.ema100Close;
 
+            // Trend is determined by EMA9-of-Lows vs EMA100-of-Closes (bullish side)
             const isBullishTrend = ema9Low > ema100Close;
-            const isBearishTrend = ema9Low < ema100Close;
+            const isBearishTrend = ema9High < ema100Close;
             const trend = isBullishTrend
               ? "BULLISH"
               : isBearishTrend
@@ -641,35 +651,34 @@ class EMAManager {
               const prevEmaResult = this.calculateEMA(candles.slice(0, i));
               if (prevEmaResult) {
                 const prevEma9Low = prevEmaResult.ema9Low;
+                const prevEma9High = prevEmaResult.ema9High;
                 const prevEma100Close = prevEmaResult.ema100Close;
 
+                // BULLISH crossover — EMA9 of Lows crosses ABOVE EMA100 of Closes
                 if (prevEma9Low <= prevEma100Close && ema9Low > ema100Close) {
                   bullishCrossovers++;
                   crossovers.push({
-                    timestamp: moment
-                      .unix(timestamp)
-                      .format("YYYY-MM-DD HH:mm"),
+                    timestamp: moment.unix(timestamp).format("YYYY-MM-DD HH:mm"),
                     timestampUnix: timestamp,
                     type: "BULLISH_CROSSOVER",
                     ema9Low: ema9Low,
                     ema100Close: ema100Close,
                     price: close,
-                    description: "🚀 9 EMA crossed above 100 EMA",
+                    description: "🚀 9 EMA (Low) crossed above 100 EMA (Close)",
                   });
                 }
 
-                if (prevEma9Low >= prevEma100Close && ema9Low < ema100Close) {
+                // BEARISH crossover — EMA9 of Highs crosses BELOW EMA100 of Closes
+                if (prevEma9High >= prevEma100Close && ema9High < ema100Close) {
                   bearishCrossovers++;
                   crossovers.push({
-                    timestamp: moment
-                      .unix(timestamp)
-                      .format("YYYY-MM-DD HH:mm"),
+                    timestamp: moment.unix(timestamp).format("YYYY-MM-DD HH:mm"),
                     timestampUnix: timestamp,
                     type: "BEARISH_CROSSOVER",
-                    ema9Low: ema9Low,
+                    ema9High: ema9High,
                     ema100Close: ema100Close,
                     price: close,
-                    description: "🔴 9 EMA crossed below 100 EMA",
+                    description: "🔴 9 EMA (High) crossed below 100 EMA (Close)",
                   });
                 }
               }
@@ -696,6 +705,7 @@ class EMAManager {
                 close,
                 volume,
                 ema9Low,
+                ema9High,
                 ema100Close,
                 trend,
                 emaDifference: ema9Low - ema100Close,
@@ -723,7 +733,7 @@ class EMAManager {
         const avgEma100Close =
           totalCandles > 0
             ? emaHistory.reduce((sum, h) => sum + h.ema100Close, 0) /
-              totalCandles
+            totalCandles
             : 0;
 
         const largestBullishSpread = [...emaHistory]
@@ -783,17 +793,17 @@ class EMAManager {
           spreadAnalysis: {
             largestBullishSpread: largestBullishSpread
               ? {
-                  timestamp: largestBullishSpread.timestamp,
-                  difference: largestBullishSpread.emaDifference.toFixed(2),
-                  differencePercent: largestBullishSpread.emaDifferencePercent,
-                }
+                timestamp: largestBullishSpread.timestamp,
+                difference: largestBullishSpread.emaDifference.toFixed(2),
+                differencePercent: largestBullishSpread.emaDifferencePercent,
+              }
               : null,
             largestBearishSpread: largestBearishSpread
               ? {
-                  timestamp: largestBearishSpread.timestamp,
-                  difference: largestBearishSpread.emaDifference.toFixed(2),
-                  differencePercent: largestBearishSpread.emaDifferencePercent,
-                }
+                timestamp: largestBearishSpread.timestamp,
+                difference: largestBearishSpread.emaDifference.toFixed(2),
+                differencePercent: largestBearishSpread.emaDifferencePercent,
+              }
               : null,
           },
 
@@ -801,7 +811,7 @@ class EMAManager {
           current:
             emaHistory.length > 0 ? emaHistory[emaHistory.length - 1] : null,
         };
-        result._rawCandles = candles; 
+        result._rawCandles = candles;
         return result;
       } catch (error) {
         console.error(
@@ -929,26 +939,26 @@ class EMAManager {
 
   //   return report;
   // }
-async generateEMAReport(symbol, days = 1) {
-  const historical = await this.getHistoricalEMA(symbol, days);
+  async generateEMAReport(symbol, days = 1) {
+    const historical = await this.getHistoricalEMA(symbol, days);
 
-  if (!historical) {
-    return null;
+    if (!historical) {
+      return null;
+    }
+
+    const report = {
+      header: {
+        symbol: historical.symbol,
+        period: historical.period,
+        dateRange: `${historical.periodStart} to ${historical.periodEnd}`,
+        generatedAt: moment().format("YYYY-MM-DD HH:mm:ss"),
+      },
+      crossover: historical.crossoverStats.allCrossovers.slice(-5).reverse(),
+      rawCandles: historical._rawCandles || [],   // ← ADD THIS
+    };
+
+    return report;
   }
-
-  const report = {
-    header: {
-      symbol: historical.symbol,
-      period: historical.period,
-      dateRange: `${historical.periodStart} to ${historical.periodEnd}`,
-      generatedAt: moment().format("YYYY-MM-DD HH:mm:ss"),
-    },
-    crossover: historical.crossoverStats.allCrossovers.slice(-5).reverse(),
-    rawCandles: historical._rawCandles || [],   // ← ADD THIS
-  };
-
-  return report;
-}
   async generateMultipleEMAReports(
     symbols,
     days = 20,

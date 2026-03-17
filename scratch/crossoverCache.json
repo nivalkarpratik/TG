@@ -1,0 +1,479 @@
+{
+  "date": "2026-03-17",
+  "cache": {
+    "NSE:ABB-EQ": {
+      "crossoverTimestamp": 1773738000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738000",
+      "attemptCount": 0
+    },
+    "NSE:ADANIGREEN-EQ": {
+      "crossoverTimestamp": 1773739800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773739800",
+      "attemptCount": 0
+    },
+    "NSE:AUROPHARMA-EQ": {
+      "crossoverTimestamp": 1773638100,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773638100",
+      "attemptCount": 0
+    },
+    "NSE:BSE-EQ": {
+      "crossoverTimestamp": 1773642600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773642600",
+      "attemptCount": 0
+    },
+    "NSE:COALINDIA-EQ": {
+      "crossoverTimestamp": 1773720000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773720000",
+      "attemptCount": 0
+    },
+    "NSE:HDFCBANK-EQ": {
+      "crossoverTimestamp": 1773652500,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773652500",
+      "attemptCount": 0
+    },
+    "NSE:ITC-EQ": {
+      "crossoverTimestamp": 1773729000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773729000",
+      "attemptCount": 0
+    },
+    "NSE:JSWENERGY-EQ": {
+      "crossoverTimestamp": 1773722700,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773722700",
+      "attemptCount": 0
+    },
+    "NSE:MCX-EQ": {
+      "crossoverTimestamp": 1773650700,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773650700",
+      "attemptCount": 0
+    },
+    "NSE:NTPC-EQ": {
+      "crossoverTimestamp": 1773738900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738900",
+      "attemptCount": 0
+    },
+    "NSE:POLICYBZR-EQ": {
+      "crossoverTimestamp": 1773650700,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773650700",
+      "attemptCount": 0
+    },
+    "NSE:SYNGENE-EQ": {
+      "crossoverTimestamp": 1773733500,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773733500",
+      "attemptCount": 0
+    },
+    "NSE:TATACONSUM-EQ": {
+      "crossoverTimestamp": 1773740700,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773740700",
+      "attemptCount": 0
+    },
+    "NSE:TATAPOWER-EQ": {
+      "crossoverTimestamp": 1773721800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773721800",
+      "attemptCount": 0
+    },
+    "NSE:ETERNAL-EQ": {
+      "crossoverTimestamp": 1773720000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773720000",
+      "attemptCount": 0
+    },
+    "NSE:PAYTM-EQ": {
+      "crossoverTimestamp": 1773720000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773720000",
+      "attemptCount": 0
+    },
+    "NSE:ADANIENSOL-EQ": {
+      "crossoverTimestamp": 1773721800,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773721800",
+      "attemptCount": 0
+    },
+    "NSE:CROMPTON-EQ": {
+      "crossoverTimestamp": 1773720900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773720900",
+      "attemptCount": 0
+    },
+    "NSE:HFCL-EQ": {
+      "crossoverTimestamp": 1773636300,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773636300",
+      "attemptCount": 0
+    },
+    "NSE:HINDUNILVR-EQ": {
+      "crossoverTimestamp": 1773727200,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773727200",
+      "attemptCount": 0
+    },
+    "NSE:IIFL-EQ": {
+      "crossoverTimestamp": 1773632700,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773632700",
+      "attemptCount": 0
+    },
+    "NSE:LICHSGFIN-EQ": {
+      "crossoverTimestamp": 1773720000,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773720000",
+      "attemptCount": 0
+    },
+    "NSE:PERSISTENT-EQ": {
+      "crossoverTimestamp": 1773720000,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773720000",
+      "attemptCount": 0
+    },
+    "NSE:POWERGRID-EQ": {
+      "crossoverTimestamp": 1773636300,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773636300",
+      "attemptCount": 0
+    },
+    "NSE:SUZLON-EQ": {
+      "crossoverTimestamp": 1773638100,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773638100",
+      "attemptCount": 0
+    },
+    "NSE:TECHM-EQ": {
+      "crossoverTimestamp": 1773728100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773728100",
+      "attemptCount": 0
+    },
+    "NSE:TORNTPHARM-EQ": {
+      "crossoverTimestamp": 1773636300,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773636300",
+      "attemptCount": 0
+    },
+    "NSE:ASIANPAINT-EQ": {
+      "crossoverTimestamp": 1773721800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773721800",
+      "attemptCount": 0
+    },
+    "NSE:ICICIBANK-EQ": {
+      "crossoverTimestamp": 1773721800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773721800",
+      "attemptCount": 0
+    },
+    "NSE:M&M-EQ": {
+      "crossoverTimestamp": 1773721800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773721800",
+      "attemptCount": 0
+    },
+    "NSE:RELIANCE-EQ": {
+      "crossoverTimestamp": 1773732600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773732600",
+      "attemptCount": 0
+    },
+    "NSE:ANGELONE-EQ": {
+      "crossoverTimestamp": 1773740700,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773740700",
+      "attemptCount": 0
+    },
+    "NSE:GRASIM-EQ": {
+      "crossoverTimestamp": 1773723600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773723600",
+      "attemptCount": 0
+    },
+    "NSE:INDIGO-EQ": {
+      "crossoverTimestamp": 1773738000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738000",
+      "attemptCount": 0
+    },
+    "NSE:NESTLEIND-EQ": {
+      "crossoverTimestamp": 1773726300,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773726300",
+      "attemptCount": 0
+    },
+    "NSE:PNBHOUSING-EQ": {
+      "crossoverTimestamp": 1773723600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773723600",
+      "attemptCount": 0
+    },
+    "NSE:TATASTEEL-EQ": {
+      "crossoverTimestamp": 1773723600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773723600",
+      "attemptCount": 0
+    },
+    "NSE:ABCAPITAL-EQ": {
+      "crossoverTimestamp": 1773725400,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773725400",
+      "attemptCount": 0
+    },
+    "NSE:BAJAJ-AUTO-EQ": {
+      "crossoverTimestamp": 1773738900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738900",
+      "attemptCount": 0
+    },
+    "NSE:SUPREMEIND-EQ": {
+      "crossoverTimestamp": 1773725400,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773725400",
+      "attemptCount": 0
+    },
+    "NSE:DIXON-EQ": {
+      "crossoverTimestamp": 1773726300,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773726300",
+      "attemptCount": 0
+    },
+    "NSE:HEROMOTOCO-EQ": {
+      "crossoverTimestamp": 1773738000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738000",
+      "attemptCount": 0
+    },
+    "NSE:ICICIPRULI-EQ": {
+      "crossoverTimestamp": 1773726300,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773726300",
+      "attemptCount": 0
+    },
+    "NSE:TRENT-EQ": {
+      "crossoverTimestamp": 1773726300,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773726300",
+      "attemptCount": 0
+    },
+    "NSE:CHOLAFIN-EQ": {
+      "crossoverTimestamp": 1773727200,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773727200",
+      "attemptCount": 0
+    },
+    "NSE:INDHOTEL-EQ": {
+      "crossoverTimestamp": 1773738000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738000",
+      "attemptCount": 0
+    },
+    "NSE:CDSL-EQ": {
+      "crossoverTimestamp": 1773728100,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773728100",
+      "attemptCount": 0
+    },
+    "NSE:PFC-EQ": {
+      "crossoverTimestamp": 1773728100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773728100",
+      "attemptCount": 0
+    },
+    "NSE:TORNTPOWER-EQ": {
+      "crossoverTimestamp": 1773728100,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773728100",
+      "attemptCount": 0
+    },
+    "NSE:BRITANNIA-EQ": {
+      "crossoverTimestamp": 1773738900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738900",
+      "attemptCount": 0
+    },
+    "NSE:KAYNES-EQ": {
+      "crossoverTimestamp": 1773729900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773729900",
+      "attemptCount": 0
+    },
+    "NSE:NATIONALUM-EQ": {
+      "crossoverTimestamp": 1773729900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773729900",
+      "attemptCount": 0
+    },
+    "NSE:SONACOMS-EQ": {
+      "crossoverTimestamp": 1773729900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773729900",
+      "attemptCount": 0
+    },
+    "NSE:SAIL-EQ": {
+      "crossoverTimestamp": 1773729900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773729900",
+      "attemptCount": 0
+    },
+    "NSE:PHOENIXLTD-EQ": {
+      "crossoverTimestamp": 1773729900,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773729900",
+      "attemptCount": 0
+    },
+    "NSE:BHARTIARTL-EQ": {
+      "crossoverTimestamp": 1773730800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773730800",
+      "attemptCount": 0
+    },
+    "NSE:NAUKRI-EQ": {
+      "crossoverTimestamp": 1773732600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773732600",
+      "attemptCount": 0
+    },
+    "NSE:JUBLFOOD-EQ": {
+      "crossoverTimestamp": 1773732600,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773732600",
+      "attemptCount": 0
+    },
+    "NSE:360ONE-EQ": {
+      "crossoverTimestamp": 1773734400,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773734400",
+      "attemptCount": 0
+    },
+    "NSE:ASTRAL-EQ": {
+      "crossoverTimestamp": 1773734400,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773734400",
+      "attemptCount": 0
+    },
+    "NSE:MANAPPURAM-EQ": {
+      "crossoverTimestamp": 1773734400,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773734400",
+      "attemptCount": 0
+    },
+    "NSE:HDFCLIFE-EQ": {
+      "crossoverTimestamp": 1773735300,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773735300",
+      "attemptCount": 0
+    },
+    "NSE:UNOMINDA-EQ": {
+      "crossoverTimestamp": 1773735300,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773735300",
+      "attemptCount": 0
+    },
+    "NSE:IREDA-EQ": {
+      "crossoverTimestamp": 1773736200,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773736200",
+      "attemptCount": 0
+    },
+    "NSE:JIOFIN-EQ": {
+      "crossoverTimestamp": 1773736200,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773736200",
+      "attemptCount": 0
+    },
+    "NSE:PGEL-EQ": {
+      "crossoverTimestamp": 1773736200,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773736200",
+      "attemptCount": 0
+    },
+    "NSE:BHARATFORG-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:HAL-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:POWERINDIA-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:INDUSTOWER-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:RECLTD-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:SBILIFE-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:SHREECEM-EQ": {
+      "crossoverTimestamp": 1773737100,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773737100",
+      "attemptCount": 0
+    },
+    "NSE:TVSMOTOR-EQ": {
+      "crossoverTimestamp": 1773738000,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773738000",
+      "attemptCount": 0
+    },
+    "NSE:JSWSTEEL-EQ": {
+      "crossoverTimestamp": 1773739800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773739800",
+      "attemptCount": 0
+    },
+    "NSE:OIL-EQ": {
+      "crossoverTimestamp": 1773739800,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773739800",
+      "attemptCount": 0
+    },
+    "NSE:IEX-EQ": {
+      "crossoverTimestamp": 1773740700,
+      "crossoverType": "BEARISH_CROSSOVER",
+      "key": "BEARISH_CROSSOVER_1773740700",
+      "attemptCount": 0
+    },
+    "NSE:OBEROIRLTY-EQ": {
+      "crossoverTimestamp": 1773740700,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773740700",
+      "attemptCount": 0
+    },
+    "NSE:PRESTIGE-EQ": {
+      "crossoverTimestamp": 1773740700,
+      "crossoverType": "BULLISH_CROSSOVER",
+      "key": "BULLISH_CROSSOVER_1773740700",
+      "attemptCount": 0
+    }
+  }
+}

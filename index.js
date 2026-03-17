@@ -68,25 +68,24 @@ const loadSentPatterns = () => {
     const parsed = JSON.parse(raw);
     const today = moment().format("YYYY-MM-DD");
 
-    // Keep patterns from TODAY and YESTERDAY only.
-    // Yesterday's patterns preserve attempt number continuity (Attempt #1 → #2).
-    // Anything older is dropped — prevents file bloating forever.
-    const yesterday = moment().subtract(1, "day").format("YYYY-MM-DD");
+    // Keep patterns from the last 5 CALENDAR days to survive weekends.
+    // Friday's crossover must still count as Attempt #1 on Monday.
+    const cutoff = moment().subtract(5, "days").format("YYYY-MM-DD");
     const allPatterns = parsed.patterns || [];
 
     const kept = allPatterns.filter((entry) => {
-      // Support both old format (plain string) and new format ({ id, date })
       const date = typeof entry === "object" ? entry.date : null;
-      return !date || date === today || date === yesterday;
+      // Legacy plain-string entries (no date): keep them, they self-expire naturally
+      if (!date) return true;
+      return date >= cutoff;
     });
-
     const patterns = new Set(kept.map((e) => (typeof e === "object" ? e.id : e)));
 
     const todayCount = kept.filter((e) => (typeof e === "object" ? e.date : null) === today).length;
-    const yesterdayCount = kept.filter((e) => (typeof e === "object" ? e.date : null) === yesterday).length;
+    const recentCount = kept.filter((e) => (typeof e === "object" ? e.date : null) !== today && typeof e === "object").length;
     const legacyCount = kept.filter((e) => typeof e === "string").length;
 
-    console.log(`📂 Loaded sentPatterns — Today: ${todayCount} | Yesterday: ${yesterdayCount} | Legacy: ${legacyCount} | Total active: ${patterns.size}`);
+    console.log(`📂 Loaded sentPatterns — Today: ${todayCount} | Recent: ${recentCount} | Legacy: ${legacyCount} | Total active: ${patterns.size}`);
     return { patterns, rawEntries: kept };
   } catch (err) {
     console.error("⚠️  Failed to load sentPatterns from disk:", err.message);
@@ -552,20 +551,26 @@ const analyzePattern = (emadata, rawCandles) => {
 
         const isRedCandle = redClose < redOpen;
         if (!isRedCandle) {
-          console.log(`     ⬜ ${moment.unix(redTs).format("HH:mm")} not red (close=${redClose.toFixed(2)} > open=${redOpen.toFixed(2)}) — skip`);
+          console.log(`     ⬜ ${moment.unix(redTs).format("HH:mm")} not red (close=${redClose.toFixed(2)} < open=${redOpen.toFixed(2)}) — skip`);
           continue;
         }
 
-        const cond1_belowEma9 = redClose < redEma9;    // Cond 1
-        const cond2_belowGreenOpen = redClose < greenOpen;  // Cond 2
+        // Cond 1 (MANDATORY): red open must be ABOVE EMA9 AND red close must be BELOW EMA9
+        // This confirms bearish rejection — candle opens above EMA9 then closes below it
+        const cond1_openAboveEma9 = redOpen > redEma9;
+        const cond1_closeBelowEma9 = redClose < redEma9;
+        const cond1_bearish = cond1_openAboveEma9 && cond1_closeBelowEma9;
+
+        // Cond 2 (optional): red close below green candle open
+        const cond2_belowGreenOpen = redClose < greenOpen;
 
         console.log(`     🕯️  Red candidate at ${moment.unix(redTs).format("HH:mm")} | open=${redOpen.toFixed(2)}  close=${redClose.toFixed(2)}  ema9=${redEma9.toFixed(2)}  greenOpen=${greenOpen.toFixed(2)}`);
-        console.log(`         Cond 1 — close (${redClose.toFixed(2)}) < EMA9 (${redEma9.toFixed(2)}):            ${cond1_belowEma9 ? "✅ PASS" : "❌ FAIL"}`);
+        console.log(`         Cond 1 — open (${redOpen.toFixed(2)}) > EMA9 (${redEma9.toFixed(2)}): ${cond1_openAboveEma9 ? "✅" : "❌"}  AND  close (${redClose.toFixed(2)}) < EMA9 (${redEma9.toFixed(2)}): ${cond1_closeBelowEma9 ? "✅ PASS" : "❌ FAIL"}`);
         console.log(`         Cond 2 — close (${redClose.toFixed(2)}) < green open (${greenOpen.toFixed(2)}): ${cond2_belowGreenOpen ? "✅ PASS" : "❌ FAIL"}`);
 
-        // Cond 1 is MANDATORY — Cond 2 is optional (pass or fail)
-        if (!cond1_belowEma9) {
-          console.log(`         ⛔ Cond 1 FAILED (mandatory) — no signal regardless of Cond 2`);
+        // Cond 1 is MANDATORY — both parts must pass
+        if (!cond1_bearish) {
+          console.log(`         ⛔ Cond 1 FAILED (mandatory) — red open must be above EMA9 AND close must be below EMA9`);
           continue;
         }
         if (!isToday(redTs)) {
@@ -606,8 +611,10 @@ const analyzePattern = (emadata, rawCandles) => {
     return { found: false, reason: "No matching green-above-EMA9 → red-below-EMA9-or-greenOpen pattern found" };
   }
 
-  return { found: false, reason: `Unknown crossover type: ${latestCrossover.type}` };
-};
+  return {
+    found: false, reason: `Unknown crossover type: ${latestCrossover.type}`
+  };
+}
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -640,11 +647,9 @@ const getTrailingTradingDays = (tradingDaysCount) => {
   return { lookbackDate, calendarDaysBack, tradingDaysCount };
 };
 
-// generatePatternId handles both directions
 const generatePatternId = (symbol, pattern) => {
   const crossoverTime = pattern.crossover.timestampUnix;
   const dir = pattern.crossoverType === "BULLISH_CROSSOVER" ? "BULL" : "BEAR";
-  // signal candle = greenCandle for bullish, redCandle for bearish
   const signalTs = pattern.crossoverType === "BULLISH_CROSSOVER"
     ? pattern.greenCandle.timestampUnix
     : pattern.redCandle.timestampUnix;
@@ -816,10 +821,6 @@ const startlogic = async (isFirstRun = false) => {
           const patternId = generatePatternId(symbol, pattern);
           const isNewPattern = !sentPatterns.has(patternId);
 
-          // ── Derive attempt number from sentPatterns (source of truth) ─
-          // Count how many signals have already been sent for this exact
-          // crossover (same symbol + direction + crossover timestamp).
-          // New pattern = existing count + 1. Already sent = existing count.
           const dir = pattern.crossoverType === "BULLISH_CROSSOVER" ? "BULL" : "BEAR";
           const crossoverPrefix = `${symbol}_${dir}_${pattern.crossover.timestampUnix}`;
           const previousAttempts = Array.from(sentPatterns).filter(
@@ -900,15 +901,17 @@ ${srBlock}
                 : niftyBias.bias === "LONG" ? `${niftyBias.emoji} ${niftyBias.bias} — Counter Trend ⚠️`
                   : `${niftyBias.emoji} ${niftyBias.bias} — Choppy ⚠️`;
 
-            const c1Bear = pattern.redCandle.close < pattern.redCandle.ema9;
+            const c1BearOpenAbove = pattern.redCandle.open > pattern.redCandle.ema9;
+            const c1BearCloseBelow = pattern.redCandle.close < pattern.redCandle.ema9;
+            const c1Bear = c1BearOpenAbove && c1BearCloseBelow;
             const c2Bear = pattern.redCandle.close < pattern.greenCandle.open;
+
             const cond1Label = c1Bear
-              ? `✅ <b>Cond 1 PASS</b> — Red close (₹${pattern.redCandle.close}) &lt; 9EMA (₹${pattern.redCandle.ema9})`
-              : `❌ <b>Cond 1 FAIL</b> — Red close (₹${pattern.redCandle.close}) NOT below 9EMA (₹${pattern.redCandle.ema9})`;
+              ? `✅ <b>Cond 1 PASS</b> — Red open (₹${pattern.redCandle.open}) &gt; 9EMA (₹${pattern.redCandle.ema9}) &amp; close (₹${pattern.redCandle.close}) &lt; 9EMA`
+              : `❌ <b>Cond 1 FAIL</b> — Red open (₹${pattern.redCandle.open}) ${c1BearOpenAbove ? "&gt;" : "NOT &gt;"} 9EMA (₹${pattern.redCandle.ema9}) | close (₹${pattern.redCandle.close}) ${c1BearCloseBelow ? "&lt;" : "NOT &lt;"} 9EMA`;
             const cond2Label = c2Bear
               ? `✅ <b>Cond 2 PASS</b> — Red close (₹${pattern.redCandle.close}) &lt; Green open (₹${pattern.greenCandle.open})`
               : `❌ <b>Cond 2 FAIL</b> — Red close (₹${pattern.redCandle.close}) NOT below Green open (₹${pattern.greenCandle.open})`;
-
             telegramMessage = `
 🔴 <b>BEARISH SIGNAL</b> — ${symbol}  |  🎯 Attempt #${attemptNumber}
 ━━━━━━━━━━━━━━━━━━━━━━━━
